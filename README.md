@@ -2,7 +2,10 @@
 
 Terminal control for Lean 4 programs, from the Rust crate
 [crossterm](https://crates.io/crates/crossterm): raw mode, the alternate screen, the cursor,
-the terminal size, mouse capture, focus reporting and input events. The Rust side uses
+the terminal size, mouse capture, focus reporting and input events, and the two things an
+[OSC 7577](https://www.superlogical.com/rex/docs/build/program-resume) resume report needs that
+Lean lacks: SHA-256 (`sha256`, from the crate sha2) and taking a variable out of the environment
+(`takeEnv`). The Rust side uses
 [lean-sys](https://github.com/katzenpost/lean-sys) for Lean's object model.
 
 ## Use
