@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "crossterm-lean-ffi"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "crossterm",
  "katzenpost-lean-sys",
@@ -157,7 +157,7 @@ dependencies = [
 [[package]]
 name = "katzenpost-lean-sys"
 version = "0.1.0"
-source = "git+https://github.com/katzenpost/lean-sys?rev=7b998184a82d6a6ddcc7626abf5eaac2e5345244#7b998184a82d6a6ddcc7626abf5eaac2e5345244"
+source = "git+https://github.com/katzenpost/lean-sys?rev=3ba3b49f00603f9b2be20e3ab8e60a3180c66fb6#3ba3b49f00603f9b2be20e3ab8e60a3180c66fb6"
 dependencies = [
  "libc",
  "memoffset",
