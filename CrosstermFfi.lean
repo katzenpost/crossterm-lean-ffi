@@ -162,4 +162,13 @@ def poll (timeoutMs : UInt32) : IO (Option Event) :=
 /-- One event of every kind and key, built by the Rust side, to check both sides agree. -/
 @[extern "cl_sample_events"] opaque sampleEvents : BaseIO (Array RawEvent)
 
+/-- The SHA-256 digest of `data`, 32 bytes, from the Rust crate sha2: for the MAC of an OSC 7577
+resume report, which a terminal checks against the token it gave the program. -/
+@[extern "cl_sha256"] opaque sha256 (data : @& ByteArray) : ByteArray
+
+/-- The value of the environment variable `name`, removed from the environment so that nothing
+the program starts inherits it, as OSC 7577 asks of its `OSC7577_TOKEN`. The environment is the
+process's: call it before starting tasks that read it. -/
+@[extern "cl_take_env"] opaque takeEnv (name : @& String) : IO (Option String)
+
 end CrosstermFfi

@@ -13,6 +13,8 @@ use crossterm::event::{
 };
 use crossterm::{cursor, execute, terminal};
 use lean_sys::*;
+use sha2::{Digest, Sha256};
+use std::env;
 use std::io::{self, stdout};
 use std::time::{Duration, Instant};
 
@@ -400,6 +402,44 @@ pub unsafe extern "C" fn cl_sample_events() -> *mut lean_object {
     a
 }
 
+/// The SHA-256 digest of `data`.
+pub fn sha256(data: &[u8]) -> [u8; 32] {
+    Sha256::digest(data).into()
+}
+
+/// The value of `name`, removed from the environment so that nothing this process starts
+/// inherits it. Call it before starting threads: the environment is process-wide.
+pub fn take_env(name: &str) -> Option<String> {
+    let v = env::var(name).ok();
+    if v.is_some() {
+        env::remove_var(name);
+    }
+    v
+}
+
+unsafe fn str_of<'a>(s: b_lean_obj_arg) -> &'a str {
+    // A Lean string is UTF-8, and its size counts the terminating NUL.
+    let bytes = std::slice::from_raw_parts(lean_string_cstr(s), lean_string_size(s) - 1);
+    std::str::from_utf8_unchecked(bytes)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cl_sha256(data: b_lean_obj_arg) -> *mut lean_object {
+    let input = std::slice::from_raw_parts(lean_sarray_cptr(data), lean_sarray_size(data));
+    let d = sha256(input);
+    let o = lean_alloc_sarray(1, d.len(), d.len());
+    std::ptr::copy_nonoverlapping(d.as_ptr(), lean_sarray_cptr(o), d.len());
+    o
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cl_take_env(name: b_lean_obj_arg) -> *mut lean_object {
+    lean_io_result_mk_ok(match take_env(str_of(name)) {
+        Some(v) => some(string(&v)),
+        None => lean_box(0),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -474,5 +514,30 @@ mod tests {
             ))),
             None
         );
+    }
+
+    #[test]
+    fn sha256_known_answers() {
+        // FIPS 180-2 appendix B.1, and the OSC 7577 specification's clear example.
+        let hex = |d: [u8; 32]| d.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(
+            hex(sha256(b"abc")),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(
+            hex(sha256(
+                b"pid=74877:time=1795543200:clear=1:dummy-token-replace-me"
+            )),
+            "c30603369f98fef581a4098be889175b0c74f0641e49f8b25f4326cb38f97c93"
+        );
+    }
+
+    #[test]
+    fn take_env_removes() {
+        let name = "CROSSTERM_LEAN_FFI_TAKE_ENV_TEST";
+        env::set_var(name, "v");
+        assert_eq!(take_env(name).as_deref(), Some("v"));
+        assert!(env::var(name).is_err());
+        assert_eq!(take_env(name), None);
     }
 }

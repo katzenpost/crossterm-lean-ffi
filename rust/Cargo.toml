@@ -12,6 +12,7 @@ crate-type = ["staticlib"]
 [dependencies]
 crossterm = "0.29.0"
 lean-sys = { git = "https://github.com/katzenpost/lean-sys", rev = "7b998184a82d6a6ddcc7626abf5eaac2e5345244", package = "katzenpost-lean-sys", default-features = false, features = ["mimalloc"] }
+sha2 = "0.10"
 
 [profile.release]
 panic = "abort"
